@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" noNamespaceSchemaLocation="project_projx.xsd">
+  <SchemaVersion>2.1</SchemaVersion>
+  <Header>### uVision Project, (C) Keil Software</Header>
+  <Targets><Target>
+    <TargetName>GNSS</TargetName>
+    <ToolsetNumber>0x4</ToolsetNumber><ToolsetName>ARM-ADS</ToolsetName>
+    <uAC6>1</uAC6>
+    <TargetOption>
+      <TargetCommonOption>
+        <Device>STM32F103C8</Device><Vendor>STMicroelectronics</Vendor>
+        <PackID>Keil.STM32F1xx_DFP.2.2.0</PackID>
+        <Cpu>IRAM(0x20000000,0x5000) IROM(0x08000000,0x10000) CLOCK(8000000) CPUTYPE("Cortex-M3")</Cpu>
+        <OutputDirectory>.\build\mdk\</OutputDirectory><OutputName>GNSS</OutputName>
+        <CreateExecutable>1</CreateExecutable><CreateHexFile>1</CreateHexFile>
+        <DebugInformation>1</DebugInformation><ListingPath>.\build\mdk\</ListingPath>
+      </TargetCommonOption>
+      <TargetArmAds>
+        <ArmAdsMisc>
+          <AdsCpuType>"Cortex-M3"</AdsCpuType>
+          <hadIROM>1</hadIROM><hadIRAM>1</hadIRAM>
+          <OnChipMemories>
+            <IRAM><Type>0</Type><StartAddress>0x20000000</StartAddress><Size>0x5000</Size></IRAM>
+            <IROM><Type>1</Type><StartAddress>0x08000000</StartAddress><Size>0x10000</Size></IROM>
+            <OCR_RVCT4><Type>1</Type><StartAddress>0x08000000</StartAddress><Size>0x10000</Size></OCR_RVCT4>
+            <OCR_RVCT9><Type>0</Type><StartAddress>0x20000000</StartAddress><Size>0x5000</Size></OCR_RVCT9>
+          </OnChipMemories>
+        </ArmAdsMisc>
+        <Cads><wLevel>2</wLevel>
+          <Optim>3</Optim><OneElfS>1</OneElfS><v6Lang>5</v6Lang>
+          <VariousControls>
+            <MiscControls>-std=c11 -IC:/Keil_v5/ARM/PACK/ARM/CMSIS/5.8.0/CMSIS/Core/Include</MiscControls>
+            <Define>STM32F10X_MD</Define>
+            <IncludePath>.;C:\Keil_v5\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Include;C:\Keil_v5\ARM\PACK\ARM\CMSIS\5.8.0\CMSIS\Core\Include</IncludePath>
+          </VariousControls>
+        </Cads>
+        <Aads><ClangAsOpt>0</ClangAsOpt></Aads>
+        <LDads><umfTarg>0</umfTarg><ScatterFile>.\f103.sct</ScatterFile></LDads>
+      </TargetArmAds>
+    </TargetOption>
+    <Groups>
+      <Group><GroupName>Application</GroupName><Files>
+        <File><FileName>main.c</FileName><FileType>1</FileType><FilePath>.\main.c</FilePath></File>
+        <File><FileName>lcd.c</FileName><FileType>1</FileType><FilePath>.\lcd.c</FilePath></File>
+        <File><FileName>lcd.h</FileName><FileType>5</FileType><FilePath>.\lcd.h</FilePath></File>
+        <File><FileName>app.c</FileName><FileType>1</FileType><FilePath>.\app.c</FilePath></File>
+        <File><FileName>app.h</FileName><FileType>5</FileType><FilePath>.\app.h</FilePath></File>
+        <File><FileName>nmea.c</FileName><FileType>1</FileType><FilePath>.\nmea.c</FilePath></File>
+        <File><FileName>board.c</FileName><FileType>1</FileType><FilePath>.\board.c</FilePath></File>
+        <File><FileName>board.h</FileName><FileType>5</FileType><FilePath>.\board.h</FilePath></File>
+      </Files></Group>
+      <Group><GroupName>Startup</GroupName><Files>
+        <File><FileName>startup_stm32f10x_md.s</FileName><FileType>2</FileType><FilePath>C:\Keil_v5\ARM\PACK\Keil\STM32F1xx_DFP\2.2.0\Device\Source\ARM\startup_stm32f10x_md.s</FilePath></File>
+      </Files></Group>
+    </Groups>
+  </Target></Targets>
+</Project>
+

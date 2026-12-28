@@ -1,0 +1,15 @@
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR arm)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+
+set(ARM_BIN "$ENV{USERPROFILE}/.pico-sdk/toolchain/14_2_Rel1/bin"
+    CACHE PATH "Arm GNU toolchain bin directory")
+file(TO_CMAKE_PATH "${ARM_BIN}" arm_dir)
+foreach(tool gcc objcopy size nm)
+    find_program(ARM_${tool} NAMES arm-none-eabi-${tool} HINTS "${arm_dir}" REQUIRED)
+endforeach()
+set(CMAKE_C_COMPILER "${ARM_gcc}")
+set(CMAKE_ASM_COMPILER "${ARM_gcc}")
+set(CMAKE_C_FLAGS_INIT "-mcpu=cortex-m3 -mthumb")
+set(CMAKE_ASM_FLAGS_INIT "-mcpu=cortex-m3 -mthumb")
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ARM_BIN)

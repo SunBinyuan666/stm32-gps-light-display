@@ -1,0 +1,13 @@
+{
+    "cmake.cmakePath": "${env:USERPROFILE}/.pico-sdk/cmake/v3.31.5/bin/cmake.exe",
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": true,
+    "cmake.sourceDirectory": "${workspaceFolder}",
+    "files.encoding": "utf8",
+    "files.associations": {
+        "*.h": "c"
+    },
+    "terminal.integrated.env.windows": {
+        "PATH": "${env:USERPROFILE}/.pico-sdk/cmake/v3.31.5/bin;${env:USERPROFILE}/.pico-sdk/ninja/v1.12.1;${env:PATH}"
+    }
+}

@@ -1,0 +1,11 @@
+// node render.mjs <film> <outDir> [--n 24] [--workers 3] [--times a,b,c] ：逐帧截图，按编号存盘，已存在的帧自动跳过
+import {chromium} from 'playwright';import fs from 'fs';import {serve} from './serve.mjs';
+const [film,out,...o]=process.argv.slice(2),opt=(k,d)=>{const i=o.indexOf('--'+k);return i<0?d:o[i+1];};
+const N=opt('n','24'),WK=+opt('workers','3'),times=opt('times',''),sz=film.startsWith('b')?{width:1080,height:1920}:{width:1920,height:1080};fs.mkdirSync(out,{recursive:true});
+const sv=await serve(new URL('./public',import.meta.url).pathname.replace(/^\/([A-Z]:)/i,'$1')),br=await chromium.launch({headless:true,channel:'chromium',args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--force_high_performance_gpu','--force-color-profile=srgb','--hide-scrollbars']});
+const open=async()=>{const p=await br.newPage({viewport:sz,deviceScaleFactor:1});p.on('console',m=>{if(!/404/.test(m.text())&&['error','warning'].includes(m.type())&&!/GPU stall|ReadPixels/.test(m.text()))console.log('[页面]',m.text().slice(0,600));});await p.goto(`${sv.url}?film=${film}&n=${N}`);await p.waitForFunction('window.ready||window.failed',null,{timeout:90000});const f=await p.evaluate('window.failed');if(f)throw new Error(f);return p;};
+const first=await open(),dur=await first.evaluate('window.duration');let jobs=times?times.split(',').map(t=>[+t,`${out}/t${(+t).toFixed(2)}.png`]):Array.from({length:Math.round(dur*60)},(_,i)=>[i/60,`${out}/${String(i).padStart(5,'0')}.png`]);
+const fr=Math.floor(+opt('from','0')*jobs.length);if(!times)jobs=[...jobs.slice(fr),...jobs.slice(0,fr)]; // --from 0.5：从中段开始，便于多个进程分头渲染同一支片
+jobs=jobs.filter(j=>times||!fs.existsSync(j[1]));let k=0,t0=Date.now();const total=jobs.length;
+const run=async p=>{const cd=await p.context().newCDPSession(p);while(k<jobs.length){const [t,f]=jobs[k++];if(!times&&fs.existsSync(f))continue;await p.evaluate(t=>window.draw(t),t);const b=Buffer.from((await cd.send('Page.captureScreenshot',{format:'png',optimizeForSpeed:true})).data,'base64');const q=f+'.'+process.pid+'.part';fs.writeFileSync(q,b);fs.renameSync(q,f);if(k%120===0)console.log(`${k}/${total} ${((Date.now()-t0)/1000).toFixed(0)}s`);}};
+await Promise.all([first,...await Promise.all(Array.from({length:Math.max(0,Math.min(WK,total)-1)},open))].map(run));console.log('完成',total,'帧',((Date.now()-t0)/1000).toFixed(1)+'s');await br.close();sv.close();

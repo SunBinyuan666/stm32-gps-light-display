@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690">
+<style>
+text{font-family:'Microsoft YaHei','Noto Sans CJK SC',sans-serif;font-size:22px;fill:#e9f3fa}
+.head{font-size:32px;font-weight:bold}.pin{font-size:19px;text-anchor:middle}.wire{fill:none;stroke:#56f4cf;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.pad{fill:#883e42;stroke:#fb9589;stroke-width:2} .a{fill:#56f4cf;font-weight:bold}.b{fill:#ffc165;font-weight:bold}
+</style>
+<rect width="1000" height="690" rx="22" fill="#101e2b"/>
+<text x="34" y="53" class="head">PB6 开漏版　·　单根飞线接法</text>
+<text x="34" y="97" class="b">原板先烧录，确认屏幕显示绿色 OD，再断开所有电源。</text>
+<path d="M34 124H966" stroke="#456073"/>
+<text x="40" y="167">H1 下载口（板正面）</text>
+<text x="505" y="167">Q2 局部放大（与 PCB 截图同方向）</text>
+<rect x="34" y="186" width="370" height="108" rx="10" fill="#203448"/>
+<circle cx="82" cy="253" r="17" fill="#0a1921" stroke="#819bab" stroke-width="5"/><text x="82" y="219" class="pin">GND</text><circle cx="172" cy="253" r="17" fill="#0a1921" stroke="#819bab" stroke-width="5"/><text x="172" y="219" class="pin">CLK</text><circle cx="262" cy="253" r="17" fill="#0a1921" stroke="#819bab" stroke-width="5"/><text x="262" y="219" class="pin">DIO</text><circle cx="352" cy="253" r="17" fill="#0a1921" stroke="#56f4cf" stroke-width="5"/><text x="352" y="219" class="pin">3V3</text>
+<text x="39" y="338" class="a">① H1 的 3V3 脚</text>
+<path class="wire" d="M352 253V386H264M138 386H86V543H724V433"/>
+<rect x="138" y="359" rx="7" width="126" height="54" fill="#56f4cf"/>
+<text x="201" y="395" style="fill:#10202e;text-anchor:middle;font-weight:bold">1 kΩ</text>
+<text x="115" y="459" class="a">飞线中间串电阻</text>
+<text x="115" y="495">接头包绝缘，禁止直连</text>
+<rect x="461" y="267" width="108" height="161" rx="8" fill="#2d4050" stroke="#86a1b2"/>
+<text x="515" y="336" class="pin">Q2</text><text x="515" y="369" class="pin">不动</text>
+<path d="M458 345H419M569 287H615M569 405H615" stroke="#8498ac" stroke-width="19"/>
+<rect x="393" y="321" class="pad" width="57" height="47"/><text x="421" y="352" class="pin">3</text>
+<rect x="584" y="260" class="pad" width="57" height="50"/><text x="612" y="292" class="pin">2</text>
+<path d="M641 285H685" stroke="#af5b56" stroke-width="9"/>
+<rect x="685" y="256" class="pad" width="78" height="58"/><rect x="812" y="256" class="pad" width="78" height="58"/>
+<text x="724" y="292" class="pin">2</text><text x="851" y="292" class="pin">GND</text>
+<text x="907" y="292" class="b">R15</text><rect x="584" y="379" class="pad" width="57" height="50"/><text x="612" y="411" class="pin">1</text>
+<path d="M641 404H685" stroke="#af5b56" stroke-width="9"/>
+<rect x="685" y="375" class="pad" width="78" height="58"/><rect x="812" y="375" class="pad" width="78" height="58"/>
+<text x="724" y="411" class="pin">2</text><text x="851" y="411" class="pin">GND</text>
+<text x="907" y="411" class="a">R14</text>
+<text x="679" y="226" class="b">③ 最后跨接 R15</text>
+<path d="M746 285H827" stroke="#ffc165" stroke-width="10" stroke-linecap="round"/>
+<rect x="678" y="368" width="92" height="72" fill="none" stroke="#56f4cf" stroke-width="4" rx="6"/>
+<circle cx="724" cy="433" r="7" fill="#56f4cf"/>
+<text x="467" y="491" class="a">② R14 左端（靠 Q2）</text>
+<text x="748" y="538">保留 R14</text>
+<path d="M34 573H966" stroke="#456073"/>
+<text x="36" y="614" class="b">严禁在旧推挽固件下跨接 R15。不要短接 R14。</text>
+<text x="36" y="654">示意图不按比例。PB6 复位期间可能鸣响，返修后只用开漏固件。</text>
+</svg>

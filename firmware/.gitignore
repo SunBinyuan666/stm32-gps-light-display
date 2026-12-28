@@ -1,0 +1,11 @@
+/build/
+__pycache__/
+*.pyc
+*.o
+*.obj
+*.axf
+*.map
+*.uvguix.*
+*.uvoptx
+/DebugConfig/
+.vscode/*.log

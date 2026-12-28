@@ -1,0 +1,24 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GNSS Debug (J-Link SWD 1000 kHz)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/gcc/gnss.elf",
+            "preLaunchTask": "GNSS: Debug",
+            "servertype": "jlink",
+            "serverpath": "C:/Program Files/SEGGER/JLink_V966/JLinkGDBServerCL.exe",
+            "gdbPath": "${env:USERPROFILE}/.pico-sdk/toolchain/14_2_Rel1/bin/arm-none-eabi-gdb.exe",
+            "armToolchainPath": "${env:USERPROFILE}/.pico-sdk/toolchain/14_2_Rel1/bin",
+            "device": "STM32F103C8",
+            "interface": "swd",
+            "serverArgs": [
+                "-speed",
+                "1000"
+            ],
+            "runToEntryPoint": "lcd_init"
+        }
+    ]
+}

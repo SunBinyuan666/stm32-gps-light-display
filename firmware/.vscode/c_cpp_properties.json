@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "name": "STM32F103C8",
+            "compilerPath": "${env:USERPROFILE}/.pico-sdk/toolchain/14_2_Rel1/bin/arm-none-eabi-gcc.exe",
+            "compilerArgs": [
+                "-mcpu=cortex-m3",
+                "-mthumb"
+            ],
+            "intelliSenseMode": "windows-gcc-arm",
+            "compileCommands": "${workspaceFolder}/build/gcc/compile_commands.json",
+            "includePath": [
+                "${workspaceFolder}",
+                "C:/Keil_v5/ARM/PACK/Keil/STM32F1xx_DFP/2.2.0/Device/Include",
+                "C:/Keil_v5/ARM/PACK/ARM/CMSIS/5.8.0/CMSIS/Core/Include"
+            ],
+            "defines": [
+                "STM32F10X_MD"
+            ],
+            "cStandard": "c11"
+        }
+    ],
+    "version": 4
+}

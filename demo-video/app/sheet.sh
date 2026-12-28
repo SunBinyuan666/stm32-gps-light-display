@@ -1,0 +1,3 @@
+# sheet.sh 输出 列数 缩放宽 图...
+o=$1;c=$2;w=$3;shift 3;n=$#;i=0;mkdir -p /tmp/sh_$$;for f in "$@";do cp "$f" /tmp/sh_$$/$(printf %03d $i).png;i=$((i+1));done
+ffmpeg -v error -y -i "$(cygpath -m /tmp/sh_$$)/%03d.png" -vf "scale=$w:-1,tile=${c}x$(((n+c-1)/c)):padding=6" -frames:v 1 "$o";rm -r /tmp/sh_$$

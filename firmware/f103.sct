@@ -1,0 +1,11 @@
+; 80 percent of physical Flash and SRAM, including startup STACK and HEAP.
+LR_IROM1 0x08000000 0xCCCC {
+  ER_IROM1 0x08000000 0xCCCC {
+    *.o (RESET, +First)
+    *(InRoot$$Sections)
+    .ANY (+RO)
+  }
+  RW_IRAM1 0x20000000 0x4000 {
+    .ANY (+RW +ZI)
+  }
+}

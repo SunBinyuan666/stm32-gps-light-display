@@ -1,0 +1,4 @@
+loadfile build/gcc/gnss.hex
+r
+g
+qc

@@ -1,0 +1,19 @@
+# 构建产物
+firmware/build/
+__pycache__/
+*.pyc
+
+# 视频渲染
+demo-video/app/node_modules/
+demo-video/app/public/app.js
+demo-video/app/public/foot2/
+demo-video/build/
+demo-video/render/
+demo-video/out/
+demo-video/source_copy/
+*.obj
+*.exe
+
+# 系统与编辑器
+Thumbs.db
+.DS_Store
