@@ -38,7 +38,7 @@ def hex_data(path):
     return image
 
 
-def vectors(image):
+def vectors(image, pc_irq=True):
     table = struct.unpack("<59I", bytes(image[FLASH+i] for i in range(236)))
     assert 0x20000000 < table[0] <= 0x20005000 and table[0] % 8 == 0
     assert {i for i, v in enumerate(table) if not v} == {7, 8, 9, 10, 13}
@@ -46,7 +46,9 @@ def vectors(image):
         if v:
             assert v & 1 and v-1 in image and v in image
     assert len({table[i] for i in (1, 15, 16, 54)}) == 4
-    assert all(v == table[16] for i, v in enumerate(table[16:], 16) if i != 54)
+    if pc_irq:
+        assert table[53] not in (table[16], table[54])
+    assert all(v == table[16] for i, v in enumerate(table[16:], 16) if i not in (53,54))
     print("base={:#x} SP={:#x} Reset={:#x} SysTick={:#x} USART2={:#x}".format(
         FLASH, table[0], table[1], table[15], table[54]))
     return table
@@ -68,7 +70,7 @@ def image(nm):
     assert symbols["__Vectors"][0] == FLASH
     assert table[0] == 0x20005000
     for i, name in ((1, "Reset_Handler"), (15, "SysTick_Handler"),
-                    (54, "USART2_IRQHandler")):
+                    (53, "USART1_IRQHandler"), (54, "USART2_IRQHandler")):
         addr, kind = symbols[name]
         assert table[i] == addr | 1
         if i != 1:
@@ -79,7 +81,7 @@ def image(nm):
     keil = ROOT / "build/mdk/GNSS.hex"
     if keil.exists():
         print("Keil")
-        vectors(hex_data(keil))
+        vectors(hex_data(keil), pc_irq=False)  # older optional images polled USART1
     else:
         print("Optional local Keil image absent, checked GCC only.")
 

@@ -6,7 +6,8 @@
 #include <string.h>
 
 static uint8_t pixels[240][480];
-static unsigned lines, cmd, stage;
+static unsigned lines, cmd, stage, off_line;
+static uint32_t last_sleep, last_wake;
 static bool awake, ready, light, reset, format, direction, invert, normal;
 static uint32_t now;
 volatile unsigned rx_bytes=38542, rx_errors=0;
@@ -23,7 +24,7 @@ void display_bus_init(void) {
 void display_control(bool reset_n, bool backlight) {
     reset=reset_n;
     light=backlight;
-    if (light) assert(ready && lines==240);
+    if (light) assert(ready && lines==off_line+240);
 }
 
 void display_write(bool data, const uint8_t *buf, unsigned size) {
@@ -31,12 +32,26 @@ void display_write(bool data, const uint8_t *buf, unsigned size) {
     if (!data) {
         assert(size==1 && !cmd);
         switch (*buf) {
-        case 0x11: assert(now-origin>=170); awake=true; break;
+        case 0x11:
+            assert(!awake && now-origin>=170 && (!last_sleep || now-last_sleep>=150));
+            last_wake=now;
+            awake=true;
+            break;
+        case 0x28:
+            assert(!light && !stage && lines%240==0);
+            ready=false;
+            off_line=lines;
+            break;
+        case 0x10:
+            assert(!ready && !light && awake && now-last_wake>=150);
+            last_sleep=now;
+            awake=false;
+            break;
         case 0x36: case 0x3a: assert(awake && now-origin>=320); cmd=*buf; break;
         case 0x20: case 0x21: invert=(*buf==0x21); break;
         case 0x13: normal=true; break;
         case 0x2a: case 0x2b: case 0x2c: cmd=*buf; break;
-        case 0x29: assert(lines==240); ready=true; break;
+        case 0x29: assert(lines==off_line+240 && now-last_wake>=150); ready=true; break;
         default: assert(0);
         }
         return;
@@ -144,7 +159,7 @@ static void simulate(void) {
             capture("lcd-trend.rgb565");
         }
         if (ms==66490) {
-            assert(pixels[238][2*121]==0x3e);
+            assert(pixels[238][2*110]==0x3e);
             capture("lcd-diag.rgb565");
         }
         if (ms==66990) {
@@ -159,18 +174,51 @@ static void simulate(void) {
         }
         if (ms==67990) assert(pixels[238][2]==0x3e);
     }
+    p.page=SLEEP_SETTINGS;
+    for (unsigned i=0;i<600;i++) lcd_poll(&nav,&p,++now);
+    assert(pixels[238][2*210]==0x3e);
+    capture("lcd-manual.rgb565");
+    command(&p,'a',now);
+    command(&p,'a',now);
+    for (unsigned i=0;i<600;i++) lcd_poll(&nav,&p,++now);
+    assert(timeout_seconds(&p)==60);
+    capture("lcd-timeout.rgb565");
+    now=p.activity_ms+50000;
+    for (unsigned i=0;i<600;i++) lcd_poll(&nav,&p,++now);
+    assert(pixels[208][24]==0xfd);
+    capture("lcd-warning.rgb565");
+    p.page=HOME;
+    nav.good=1; nav.valid=nav.have_sat=true;
+    nav.last_fix=nav.last_msg=nav.sat_ms=now;
     command(&p,'l',now);
     while (lines%240) lcd_poll(&nav,&p,++now);
     for (unsigned i=0;i<420;i++) lcd_poll(&nav,&p,++now);
     assert(pixels[english?215:218][2*(english?128:157)]==0x3e);
+    // Request sleep mid-frame. Do not interrupt a 240-row frame or re-light early.
+    while (!lcd_drawing()) lcd_poll(&nav,&p,++now);
+    p.stop_requested=true;
+    for (unsigned i=0;i<250 && awake;i++) lcd_poll(&nav,&p,++now);
+    assert(!awake && !light && !lcd_asleep(now));
+    command(&p,'w',now);
+    for (unsigned i=0;i<149;i++) lcd_poll(&nav,&p,++now);
+    assert(!awake && !light && lines==off_line);
+    for (unsigned i=0;i<410;i++) lcd_poll(&nav,&p,++now);
+    assert(awake && light);
+    p.stop_requested=true;
+    for (unsigned i=0;i<1000;i++) lcd_poll(&nav,&p,++now);
+    assert(!light && !awake && lines==off_line && lcd_asleep(now));
+    panel_resume(&p,&nav,now);
+    lcd_init(now);
+    for (unsigned i=0;i<600;i++) lcd_poll(&nav,&p,++now);
+    assert(light && awake && lines==off_line+240);
 }
 
 int main(void) {
     simulate();
-    lines=0;
+    lines=off_line=last_sleep=0;
     awake=ready=light=reset=format=direction=invert=normal=false;
     english=true;
     simulate();
-    puts("LCD SPI timing, OD status, stale fix, four pages and ZH/EN switch: PASS");
+    puts("LCD SPI, OD, stale fix, five pages, ZH/EN, countdown and sleep/wake: PASS");
     return 0;
 }

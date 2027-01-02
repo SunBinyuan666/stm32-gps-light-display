@@ -4,6 +4,9 @@ from pathlib import Path
 from PIL import ImageFont
 
 labels = {
+    "SLEEP": "休眠设置", "AUTO": "自动休眠", "MINUTE": "分钟", "OFF": "关闭",
+    "WAKE": "唤醒", "STOP": "休眠", "TAP": "短按", "TIMEOUT": "调整时间",
+    "PAUSE": "暂停定位和报警", "CANCEL": "按键取消", "UNTIL": "秒后休眠",
     "CHINESE": "中文",
     "FIX": "已定位", "LOST": "无数据", "SEARCH": "未定位", "SAT": "卫星",
     "LAT": "纬度", "LON": "经度", "VALUE": "光敏", "LIMIT": "阈值",
@@ -14,7 +17,7 @@ labels = {
     "DIAG": "定位诊断", "RX": "接收字节", "OK": "有效报文", "BAD": "异常报文",
     "UART": "串口错误", "AGE": "距上次接收", "HOLD": "长按", "FORWARD": "转发",
     "AUDIO": "提示音", "ALERT": "变暗提示", "DURATION": "时长", "MS": "毫秒",
-    "UNMUTE": "取消静音", "CHANGE": "切换时长", "HOME": "主页", "DEFAULT": "默认",
+    "UNMUTE": "取消静音", "CHANGE": "切换时长", "HOME": "主页",
 }
 font = ImageFont.truetype(sys.argv[1] if len(sys.argv)>1 else
                           r"C:\Windows\Fonts\Noto Sans SC Medium (TrueType).otf", 16)

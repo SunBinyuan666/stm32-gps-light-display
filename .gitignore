@@ -1,5 +1,6 @@
 # 构建产物
 firmware/build/
+hardware/enclosure/out/
 __pycache__/
 *.pyc
 

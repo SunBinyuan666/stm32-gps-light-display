@@ -16,7 +16,63 @@ static void frame(const char *body, uint32_t when) {
     sprintf(s,"$%s*%02X\r\n",body,checksum);
     feed(s,when);
 }
+static void check_power(void) {
+    Panel p={.filtered=800,.threshold=1200,.english=true,.alert_ms=80,.page=DIAG};
+    Navigation fix={.good=4,.valid=true,.have_sat=true,.collecting=true};
+    uint32_t t=UINT32_MAX-10000;
+    panel_keys(&p,0,t);
+    assert(!timeout_seconds(&p) && !p.stop_requested && !countdown(&p,t));
+    p.page=SLEEP_SETTINGS;
+    const unsigned choices[]={30,60,120,300,600,1800,0,30};
+    for (unsigned i=0;i<sizeof choices/sizeof choices[0];i++) {
+        panel_keys(&p,4,t);
+        panel_keys(&p,4,t+20);
+        panel_keys(&p,0,t+40);
+        assert(timeout_seconds(&p)==choices[i] && !p.sounding && p.threshold==1200);
+        t+=60;
+    }
+    command(&p,'w',t);
+    assert(!countdown(&p,t+19999) && countdown(&p,t+20000)==10);
+    panel_keys(&p,0,t+29999);
+    assert(!p.stop_requested && countdown(&p,t+29999)==1);
+    t+=30000;
+    panel_keys(&p,0,t);
+    assert(p.stop_requested);
+    panel_keys(&p,1,t+30);
+    panel_keys(&p,1,t+1030);
+    panel_keys(&p,0,t+1040);
+    assert(!p.raw && !p.stop_requested && p.page==SLEEP_SETTINGS && !p.ignore_keys);
+    t+=25000;
+    panel_keys(&p,4,t);
+    panel_keys(&p,0,t+80);
+    assert(!countdown(&p,t+80) && timeout_seconds(&p)==30);
+    command(&p,'\n',t+1110);
+    assert(p.activity_ms==t);
+    command(&p,'p',t+1120);
+    assert(p.page==HOME);
+    p.page=DIAG;
+    t+=2000;
+    panel_keys(&p,2,t);
+    panel_keys(&p,2,t+STOP_HOLD_MS-1);
+    assert(!p.stop_requested && !p.muted);
+    panel_keys(&p,2,t+STOP_HOLD_MS);
+    panel_keys(&p,0,t+STOP_HOLD_MS+10);
+    assert(p.stop_requested && !p.muted && !p.keys);
+    t+=3000;
+    panel_resume(&p,&fix,t);
+    panel_keys(&p,0,t+10);
+    panel_keys(&p,2,t+30);
+    panel_keys(&p,2,t+3000);
+    panel_keys(&p,0,t+3010);
+    assert(!p.stop_requested && !p.muted && !p.sounding && timeout_seconds(&p)==30);
+    assert(p.page==DIAG && p.english && p.alert_ms==80 && p.threshold==1200);
+    assert(!fix.valid && !fix.have_sat && !fix.collecting && !strcmp(nav_status(&fix,t),"NO_DATA"));
+    panel_keys(&p,2,t+3100);
+    panel_keys(&p,0,t+3200);
+    assert(p.muted);
+}
 int main(void) {
+    check_power();
     Panel p={.filtered=-1,.threshold=2000};
     Panel ui={.filtered=800,.threshold=2000};
     panel_keys(&ui,1,UINT32_MAX-700);
@@ -52,6 +108,8 @@ int main(void) {
     panel_keys(&ui,4,1460);
     assert(ui.muted && alert_length(&ui)==80 && !sound_on(&ui,1460));
     command(&ui,'p',1500);
+    assert(ui.page==SLEEP_SETTINGS);
+    command(&ui,'p',1501);
     command(&ui,'m',1510);
     assert(ui.page==HOME && !ui.muted);
     ui.filtered=2000;

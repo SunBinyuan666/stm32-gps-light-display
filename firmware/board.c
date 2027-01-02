@@ -7,8 +7,11 @@ static volatile uint32_t ticks;
 volatile unsigned rx_bytes, rx_errors;
 static volatile uint16_t head,tail;
 static uint8_t queue[1024];
+static uint8_t pc_queue[32];
+static volatile unsigned pc_head,pc_tail;
 static bool adc_ready, spi_ready;
 void SysTick_Handler(void);
+void USART1_IRQHandler(void);
 void USART2_IRQHandler(void);
 
 void SystemInit(void) { SCB->VTOR=0x08000000; }
@@ -65,7 +68,8 @@ void board_init(void) {
     RCC->APB2ENR |= RCC_APB2ENR_IOPBEN;
     set(GPIOB,6,false);
     mode(GPIOB,6,OD);
-    clocks();
+    // A wake edge just before WFE may leave the PLL running.
+    if ((RCC->CFGR & RCC_CFGR_SWS)!=RCC_CFGR_SWS_PLL) clocks();
     SysTick_Config(SystemCoreClock/1000);
     RCC->APB2ENR |= RCC_APB2ENR_AFIOEN | RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN |
                     RCC_APB2ENR_USART1EN | RCC_APB2ENR_ADC1EN;
@@ -82,10 +86,15 @@ void board_init(void) {
     mode(GPIOA,2,AF); pullup(GPIOA,3);
     serial_init(USART1,SystemCoreClock,PC_BAUD);
     serial_init(USART2,SystemCoreClock==64000000 ? 32000000 : SystemCoreClock,GNSS_BAUD);
+    (void)USART1->SR; (void)USART1->DR;
+    (void)USART2->SR; (void)USART2->DR;
+    NVIC_EnableIRQ(USART1_IRQn);
     NVIC_EnableIRQ(USART2_IRQn);
+    USART1->CR1 |= USART_CR1_RXNEIE;
     USART2->CR1 |= USART_CR1_RXNEIE;
 
     mode(GPIOB,1,ANALOG);
+    adc_ready=false;
     ADC1->SMPR2=7u<<27; // channel 9, 239.5 cycles
     ADC1->SQR3=9;
     ADC1->CR2=ADC_CR2_ADON | ADC_CR2_EXTTRIG | ADC_CR2_EXTSEL;
@@ -124,10 +133,74 @@ int gnss_read(void) {
     tail=(uint16_t)((tail+1u)%sizeof queue);
     return c;
 }
-int pc_read(void) {
+void board_idle(void) {
+    // Keep peripherals clocked. Both serial ports and the tick can wake the core.
+    __disable_irq();
+    if (head==tail && pc_head==pc_tail) {
+        __DSB();
+        __WFI();
+    }
+    __enable_irq();
+}
+
+void board_stop(void) {
+    const uint32_t key=1u<<12; // SW2, PA12. EXTI event only, no IRQ handler.
+    indicators(false,false,false,false);
+    for (unsigned i=0;i<500000 && !(USART1->SR & USART_SR_TC);i++) {}
+    NVIC_DisableIRQ(USART1_IRQn);
+    NVIC_DisableIRQ(USART2_IRQn);
+    USART2->CR1=0;
+    USART1->CR1=0;
+    NVIC_ClearPendingIRQ(USART1_IRQn);
+    NVIC_ClearPendingIRQ(USART2_IRQn);
+    ADC1->CR2=0;
+    SPI1->CR1=0;
+    mode(GPIOA,2,ANALOG);
+    mode(GPIOA,3,ANALOG);
+    set(GPIOA,1,false);
+    mode(GPIOA,1,OD); // ATGM336H ON/OFF, active low
+    SysTick->CTRL=0;
+    SCB->ICSR=SCB_ICSR_PENDSTCLR_Msk;
+    RCC->APB1ENR|=RCC_APB1ENR_PWREN;
+    PWR->CR=(PWR->CR & ~PWR_CR_PDDS) | PWR_CR_LPDS | PWR_CR_CWUF;
+    AFIO->EXTICR[3]&=~15u;
+    EXTI->IMR&=~key;
+    EXTI->RTSR&=~key;
+    EXTI->FTSR|=key;
+    EXTI->PR=key;
+    __SEV();
+    __WFE(); // Drain old events before arming the wake source.
+    EXTI->EMR|=key;
+    SCB->SCR|=SCB_SCR_SLEEPDEEP_Msk;
+    __DSB();
+    if (GPIOA->IDR & key) __WFE();
+    SCB->SCR&=~SCB_SCR_SLEEPDEEP_Msk;
+    __ISB();
+    EXTI->EMR&=~key;
+    EXTI->PR=key;
+    head=tail=0;
+    pc_head=pc_tail=0;
+    rx_bytes=rx_errors=0;
+    mode(GPIOA,1,FLOATING);
+    board_init(); // Restore HSI/PLL, SysTick, serial clocks and ADC calibration.
+}
+
+void USART1_IRQHandler(void) {
     uint32_t sr=USART1->SR;
-    if (sr & (USART_SR_ORE|USART_SR_NE|USART_SR_FE|USART_SR_PE)) { (void)USART1->DR; return -1; }
-    return sr & USART_SR_RXNE ? (int)USART1->DR : -1;
+    uint8_t c=(uint8_t)USART1->DR;
+    if (!(sr&USART_SR_RXNE) || (sr&(USART_SR_ORE|USART_SR_NE|USART_SR_FE|USART_SR_PE))) return;
+    unsigned next=(pc_head+1u)%sizeof pc_queue;
+    if (next==pc_tail) return;
+    pc_queue[pc_head]=c;
+    __DMB();
+    pc_head=next;
+}
+int pc_read(void) {
+    if (pc_head==pc_tail) return -1;
+    int c=pc_queue[pc_tail];
+    __DMB();
+    pc_tail=(pc_tail+1u)%sizeof pc_queue;
+    return c;
 }
 void pc_write(const char *s) {
     while (*s) {

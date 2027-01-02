@@ -7,4 +7,6 @@
 #define LCD_INVERT    1    // IPS panels commonly require INVON
 
 void lcd_init(uint32_t now);
+bool lcd_drawing(void);
+bool lcd_asleep(uint32_t now);
 void lcd_poll(const Navigation *nav, const Panel *panel, uint32_t now);

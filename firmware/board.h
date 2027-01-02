@@ -8,6 +8,8 @@ uint32_t millis(void);
 extern uint32_t SystemCoreClock;
 extern volatile unsigned rx_bytes, rx_errors;
 int gnss_read(void);
+void board_idle(void);
+void board_stop(void);
 int pc_read(void);
 void pc_write(const char *s);
 int light_adc(void);

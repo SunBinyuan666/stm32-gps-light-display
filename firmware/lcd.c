@@ -17,6 +17,8 @@ typedef struct {
     int sample;
     unsigned threshold;
     uint16_t accent, duration;
+    uint16_t timeout, remaining;
+    char time_label[8], countdown_label[8];
     uint8_t plot[CHART_W], threshold_y;
     char low[8], high[8], stats[5][12];
     char state[8], sats[4], utc[9], lat[14], lon[14], adc[12], limit[12];
@@ -31,7 +33,7 @@ static uint32_t history_ms;
 static uint8_t row[WIDTH*2];
 static unsigned y;
 static uint32_t since;
-static enum { RESET_LOW, RESET_HIGH, WAKING, DRAW, IDLE } phase;
+static enum { RESET_LOW, RESET_HIGH, WAKING, DRAW, IDLE, ASLEEP } phase;
 static bool visible;
 
 // Advance on every page. A lost ADC sample creates a gap, never a false zero.
@@ -89,6 +91,8 @@ static const uint8_t *glyph(char c) {
     static const uint8_t colon[]={0,54,54,0,0}, dot[]={0,96,96,0,0};
     static const uint8_t dash[]={8,8,8,8,8}, blank[]={0,0,0,0,0};
     static const uint8_t plus[]={8,8,62,8,8};
+    static const uint8_t slash[]={64,48,8,6,1};
+    if (c=='/') return slash;
     if (c=='+') return plus;
     if (c>='A' && c<='Z') return caps[c-'A'];
     if (c>='0' && c<='9') return digits[c-'0'];
@@ -157,6 +161,13 @@ static void snapshot(const Navigation *n, const Panel *p, uint32_t now) {
     screen.page=p->page;
     screen.english=p->english;
     screen.duration=(uint16_t)alert_length(p);
+    screen.remaining=(uint16_t)countdown(p,now);
+    screen.timeout=(uint16_t)timeout_seconds(p);
+    if (screen.remaining)
+        snprintf(screen.countdown_label,sizeof screen.countdown_label,"%2u",(unsigned)screen.remaining);
+    if (p->page==SLEEP_SETTINGS)
+        snprintf(screen.time_label,sizeof screen.time_label,"%u",screen.timeout>=60 ?
+                 screen.timeout/60u : (unsigned)screen.timeout);
     const char *status=nav_status(n,now);
     bool fix=!strcmp(status,"FIX"), lost=!strcmp(status,"NO_DATA");
     screen.accent=fix ? TEAL : lost ? RED : GOLD;
@@ -338,22 +349,67 @@ static void audio_page(void) {
     label(82,166,INK,screen.muted?"UNMUTE":"MUTE",screen.muted?Z_UNMUTE:Z_MUTE);
     text(12,189,2,MUTED,"SW3");
     label(82,189,INK,"DURATION",Z_CHANGE);
-    if (screen.english) text(12,218,1,MUTED,"SW1 HOME    RESET DEFAULT 120 MS");
+    if (screen.english) text(12,215,2,MUTED,"SW1   SLEEP SETUP");
     else {
         text(12,215,2,MUTED,"SW1");
-        zh(52,213,MUTED,Z_HOME);
-        zh(118,213,MUTED,Z_DEFAULT);
-        text(156,215,2,MUTED,"120");
-        zh(195,213,MUTED,Z_MS);
+        zh(82,213,MUTED,Z_SLEEP);
     }
+}
+
+static void sleep_page(void) {
+    label(12,14,INK,"SLEEP SETUP",Z_SLEEP);
+    text(194,14,2,TEAL,"5/5");
+    label(12,55,MUTED,"AUTO",Z_AUTO);
+    if (!screen.timeout) label(screen.english?194:195,55,TEAL,"OFF",Z_OFF);
+    else {
+        text(strlen(screen.time_label)>1?145:163,51,3,TEAL,screen.time_label);
+        if (screen.timeout>=60) label(194,55,TEAL,"MIN",Z_MINUTE);
+        else label(screen.english?194:212,55,TEAL,"SEC",Z_SECONDS);
+    }
+    text(12,86,2,INK,"SW3");
+    label(67,86,INK,"SET TIMEOUT",Z_TIMEOUT);
+    if (y==112) span(12,216,LINE);
+    if (screen.english) {
+        text(12,127,2,INK,"HOLD SW2 2S");
+        text(169,127,2,TEAL,"SLEEP");
+        text(12,156,2,INK,"TAP SW2");
+        text(182,156,2,TEAL,"WAKE");
+        text(12,187,1,GOLD,"GPS AND ALERTS PAUSE IN SLEEP");
+    } else {
+        zh(12,125,INK,Z_HOLD);
+        text(52,127,2,INK,"SW2  2");
+        zh(128,125,INK,Z_SECONDS);
+        zh(195,125,TEAL,Z_STOP);
+        zh(12,154,INK,Z_TAP);
+        text(52,156,2,INK,"SW2");
+        zh(195,154,TEAL,Z_WAKE);
+        zh(12,185,GOLD,Z_PAUSE);
+    }
+    text(12,215,2,MUTED,"SW1");
+    label(67,215,MUTED,"HOME",Z_HOME);
 }
 
 static void render(void) {
     span(0,WIDTH,BG);
-    uint16_t color=screen.page==TREND ? GOLD : screen.page==AUDIO ? TEAL : screen.accent;
+    uint16_t color=screen.page==TREND ? GOLD : screen.page>=AUDIO ? TEAL : screen.accent;
     if (y<4) span(0,WIDTH,color);
     if (y>=237) {
-        for (unsigned i=0;i<PAGE_COUNT;i++) span(i*60,58,i==screen.page?color:TRACK);
+        for (unsigned i=0;i<PAGE_COUNT;i++)
+            span(i*(WIDTH/PAGE_COUNT),WIDTH/PAGE_COUNT-2,i==screen.page?color:TRACK);
+        return;
+    }
+    if (screen.remaining && y>=208) {
+        if (y==208) span(12,216,GOLD);
+        if (screen.english) {
+            text(12,215,2,GOLD,"SLEEP");
+            text(80,215,2,GOLD,screen.countdown_label);
+            text(105,215,2,GOLD,"S");
+            text(129,218,1,INK,"ANY KEY CANCELS");
+        } else {
+            text(12,215,2,GOLD,screen.countdown_label);
+            zh(40,213,GOLD,Z_UNTIL);
+            zh(160,213,INK,Z_CANCEL);
+        }
         return;
     }
     if (y==37 || y==208) span(12,216,LINE);
@@ -361,6 +417,7 @@ static void render(void) {
     case TREND: trend(); break;
     case DIAG: diagnostics(); break;
     case AUDIO: audio_page(); break;
+    case SLEEP_SETTINGS: sleep_page(); break;
     case HOME: case PAGE_COUNT: home(); break;
     }
 }
@@ -397,6 +454,13 @@ void lcd_init(uint32_t now) {
     since=now;
 }
 
+bool lcd_drawing(void) { return phase==DRAW; }
+
+bool lcd_asleep(uint32_t now) {
+    // Leave time for SLPIN before SLPOUT, reset or stopping the system tick.
+    return phase==ASLEEP && now-since>=150;
+}
+
 // Timed initialization and one independent scan line per main-loop iteration.
 // No waiting for the panel during reset or sleep-out, even with P1 unplugged.
 void lcd_poll(const Navigation *nav, const Panel *panel, uint32_t now) {
@@ -423,12 +487,26 @@ void lcd_poll(const Navigation *nav, const Panel *panel, uint32_t now) {
         since=now-REFRESH_MS;
         return;
     case IDLE:
+        if (panel->stop_requested) {
+            display_control(true,false);
+            command8(0x28); // DISPOFF
+            command8(0x10); // SLPIN
+            visible=false;
+            phase=ASLEEP;
+            break;
+        }
         if (elapsed<REFRESH_MS && screen.page==panel->page && screen.english==panel->english &&
+            screen.timeout==timeout_seconds(panel) && screen.remaining==countdown(panel,now) &&
             screen.muted==panel->muted && screen.raw==panel->raw &&
             screen.duration==alert_length(panel) && screen.threshold==panel->threshold) return;
         snapshot(nav,panel,now);
         y=0;
         phase=DRAW;
+        break;
+    case ASLEEP:
+        if (panel->stop_requested || !lcd_asleep(now)) return;
+        command8(0x11);
+        phase=WAKING;
         break;
     case DRAW:
         render();
